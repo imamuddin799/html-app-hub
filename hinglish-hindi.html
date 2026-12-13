@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hinglish to Hindi Converter</title>
+<style>
+:root{--bg:#eef1f7;--panel:#fff;--ink:#17213a;--mute:#5b6781;--line:#d9dfeb;--brand:#3440a0;--on:#fff;--tint:#f6f7fc;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10162a;--panel:#19213a;--ink:#e9ecf6;--mute:#a1abc4;--line:#2e3959;--brand:#a9b4ff;--on:#111735;--tint:#202a47;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{display:grid;place-content:center;width:42px;height:42px;border-radius:10px;background:var(--brand);color:var(--on);font:600 22px "Nirmala UI",Mangal,sans-serif}
+h1{font-size:19px;margin:0}header p,footer{margin:0;color:var(--mute);font-size:13px}
+.wrap{width:100%;max-width:1200px;margin:auto;padding:24px 16px;flex:1;display:flex;flex-direction:column;gap:12px}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 12px 32px #17213a14}
+section{display:flex;flex-direction:column;min-width:0}section+section{border-left:1px solid var(--line)}
+.bar,.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.bar{border-bottom:1px solid var(--line);background:var(--tint);min-height:56px}.foot{border-top:1px solid var(--line)}
+label{font-weight:700}#badge{font-size:12px;font-weight:400;margin-left:8px;padding:2px 8px;border-radius:20px;border:1px solid var(--brand);color:var(--brand)}
+textarea{flex:1;width:100%;min-height:340px;resize:vertical;border:0;padding:18px;background:transparent;color:inherit;font:18px/1.8 system-ui,sans-serif}
+#out{font-family:"Noto Sans Devanagari","Nirmala UI",Mangal,sans-serif;font-size:20px}
+textarea:focus{outline:2px solid var(--brand);outline-offset:-2px}
+button{font:600 14px system-ui,sans-serif;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:enabled{border-color:var(--brand)}button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--brand);border-color:var(--brand);color:var(--on)}.count{color:var(--mute);font-size:13px}
+#note{margin:0;min-height:22px;color:var(--brand);font-weight:600}
+footer{text-align:center;padding:12px}
+@media(max-width:720px){main{grid-template-columns:1fr}section+section{border-left:0;border-top:1px solid var(--line)}textarea{min-height:220px}header{padding:12px 16px}}
+#choices div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}#choices b{min-width:90px}
+</style></head><body>
+<header><span class="logo" aria-hidden="true">अ</span><div><h1>Hinglish to Hindi Converter</h1><p>Type in English letters, then refine the Hindi.</p></div></header>
+<div class="wrap">
+<main>
+<section><div class="bar"><label for="in">Hinglish</label><button id="clearIn">Clear Hinglish</button></div>
+<textarea id="in" placeholder="Aap kaise hain?" spellcheck="false" autofocus></textarea>
+<div class="foot"><span class="count" id="inCount">0 words, 0 characters</span><button id="again" class="primary" title="Ctrl+Enter">Convert Again</button></div></section>
+<section><div class="bar"><span><label for="out">Hindi</label><span id="badge" hidden>Edited by you</span></span><button id="clearOut">Clear Hindi</button></div>
+<textarea id="out" lang="hi" placeholder="हिंदी यहाँ दिखेगी"></textarea>
+<div class="foot"><span class="count" id="outCount">0 words, 0 characters</span><button id="copy" class="primary" disabled>Copy Hindi</button></div></section>
+</main>
+<div id="choices" aria-label="Choose spelling"></div>
+<p id="note" role="status"></p>
+</div>
+<footer>Conversion runs entirely in your browser. Your text is not sent anywhere.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const state = { input: '', generated: '', current: '', modified: false };
+
+// Common words whose spelling cannot be worked out from sounds alone. Add your own here.
+const WORDS = Object.fromEntries(`aap:आप main:मैं mai:मैं mein:में hum:हम tum:तुम tu:तू yeh:यह ye:ये woh:वह wo:वो
+mera:मेरा meri:मेरी mere:मेरे tera:तेरा teri:तेरी tumhara:तुम्हारा aapka:आपका aapki:आपकी aapke:आपके hamara:हमारा uska:उसका uski:उसकी
+hai:है hain:हैं hoon:हूँ hun:हूँ ho:हो tha:था thi:थी the:थे hoga:होगा hogi:होगी
+kya:क्या kyu:क्यों kyun:क्यों kaise:कैसे kaisa:कैसा kaisi:कैसी kahan:कहाँ kab:कब kaun:कौन kitna:कितना kitne:कितने
+nahi:नहीं nahin:नहीं haan:हाँ han:हाँ mat:मत aur:और ya:या lekin:लेकिन par:पर pe:पे se:से ko:को ka:का ki:की ke:के ne:ने tak:तक liye:लिए saath:साथ
+bhi:भी hi:ही to:तो toh:तो ab:अब abhi:अभी aaj:आज kal:कल yahan:यहाँ wahan:वहाँ bahut:बहुत bohot:बहुत thoda:थोड़ा zyada:ज़्यादा
+accha:अच्छा acha:अच्छा achha:अच्छा theek:ठीक thik:ठीक kuch:कुछ koi:कोई sab:सब phir:फिर fir:फिर
+naam:नाम ghar:घर kaam:काम pani:पानी paani:पानी khana:खाना dost:दोस्त din:दिन raat:रात log:लोग baat:बात
+namaste:नमस्ते dhanyavad:धन्यवाद shukriya:शुक्रिया bharat:भारत hindi:हिंदी
+karo:करो karta:करता karti:करती karte:करते kiya:किया gaya:गया gayi:गई gaye:गए raha:रहा rahi:रही rahe:रहे
+hua:हुआ hui:हुई hue:हुए chahiye:चाहिए sakta:सकता sakti:सकती sakte:सकते aaya:आया aayi:आई jao:जाओ aao:आओ padhai:पढ़ाई ladka:लड़का ladki:लड़की bada:बड़ा badi:बड़ी`
+  .split(/\s+/).map(pair => pair.split(':')));
+
+const C = { chh:'छ', kh:'ख', gh:'घ', ch:'च', jh:'झ', th:'थ', dh:'ध', ph:'फ', bh:'भ', sh:'श', k:'क', g:'ग', j:'ज', t:'त', d:'द', n:'न', p:'प', b:'ब', m:'म', y:'य', r:'र', l:'ल', v:'व', w:'व', s:'स', h:'ह', f:'फ़', z:'ज़', q:'क़', c:'क', x:'क्स' };
+const V = { aa:['आ','ा'], ee:['ई','ी'], ii:['ई','ी'], oo:['ऊ','ू'], uu:['ऊ','ू'], ai:['ऐ','ै'], au:['औ','ौ'], a:['अ',''], i:['इ','ि'], u:['उ','ु'], e:['ए','े'], o:['ओ','ो'] };
+const PARTS = new RegExp([...Object.keys(C), ...Object.keys(V)].sort((a, b) => b.length - a.length).join('|'), 'g');
+
+// Other letters the same English spelling can stand for.
+const ALT = { t:['ट'], d:['ड','ड़'], th:['ठ'], dh:['ढ'], n:['ण'], sh:['ष'], ch:['छ','क'], r:['ड़'] };
+const VALT = { a:['ा'], i:['ि','ी'], u:['ु','ू'], e:['ै'], o:['ौ'] };
+const picks = new Map(); // spellings you chose, kept until the page is closed
+
+function options(w) {
+  const parts = w.toLowerCase().match(PARTS) || [];
+  const forms = parts.map((p, i) => { // first form of each sound is the default
+    const prev = parts[i - 1], next = parts[i + 1], last = i === parts.length - 1;
+    if (V[p]) {
+      if (!C[prev]) return [V[p][0]];
+      const main = last && p === 'a' ? 'ा' : last && p === 'i' ? 'ी' : V[p][1];
+      return [main, ...(VALT[p] || []).filter(x => x !== main && !(last && p === 'a'))];
+    }
+    const all = [C[p], ...(ALT[p] || [])];
+    if (!C[next]) return all;
+    if (i && (p === 'n' && !'nyh'.includes(next) || p === 'm' && 'pb'.includes(next[0]))) return ['ं', C[p] + '्'];
+    const joined = p === next || p === 's' || p === 'sh' || next === 'y' || next === 'r' || i === 0;
+    return [...all.map(x => x + (joined ? '्' : '')), C[p] + (joined ? '' : '्')];
+  });
+  const base = forms.map(f => f[0]);
+  const list = [base.join('')];
+  forms.forEach((f, i) => f.slice(1).forEach(x => list.push(base.map((b, j) => j === i ? x : b).join(''))));
+  return [...new Set(list)].slice(0, 10);
+}
+function word(w) {
+  const key = w.toLowerCase();
+  return picks.get(key) || (Object.hasOwn(WORDS, key) ? WORDS[key] : options(key)[0]);
+}
+
+function showChoices() {
+  const words = [...new Set((state.input.match(/[A-Za-z]+/g) || []).map(w => w.toLowerCase()))]
+    .filter(w => !Object.hasOwn(WORDS, w) && options(w).length > 1);
+  $('choices').replaceChildren(...words.slice(-20).map(w => {
+    const row = document.createElement('div'), name = document.createElement('b');
+    name.textContent = w;
+    row.append(name, ...options(w).map(form => {
+      const b = document.createElement('button');
+      b.textContent = form; b.className = form === word(w) ? 'primary' : '';
+      b.onclick = () => choose(w, form);
+      return b;
+    }));
+    return row;
+  }));
+}
+function choose(w, form) {
+  const old = new RegExp(`(?<![\\u0900-\\u0963\\u0971-\\u097F])${word(w)}(?![\\u0900-\\u0963\\u0971-\\u097F])`, 'g');
+  if (!old.test(state.current)) return $('note').textContent = 'That word was edited by hand. Change it in the Hindi box.';
+  state.current = state.current.replace(old, form);
+  picks.set(w, form); state.modified = true;
+  $('out').value = state.current; $('note').textContent = '';
+  render(); showChoices();
+}
+
+const count = t => `${(t.match(/\S+/g) || []).length} words, ${[...t].length} characters`;
+function render() {
+  $('inCount').textContent = count(state.input);
+  $('outCount').textContent = count(state.current);
+  $('badge').hidden = !state.modified;
+  $('copy').disabled = !state.current;
+}
+function convert() {
+  state.generated = state.current = state.input.replace(/[A-Za-z]+/g, word);
+  state.modified = false;
+  $('out').value = state.current;
+  $('note').textContent = '';
+  render();
+  showChoices();
+}
+$('in').addEventListener('input', () => { state.input = $('in').value; convert(); });
+$('out').addEventListener('input', () => {
+  state.current = $('out').value; state.modified = true;
+  $('note').textContent = ''; render();
+});
+$('again').onclick = convert;
+$('in').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); convert(); } };
+$('clearIn').onclick = () => { $('in').value = state.input = ''; convert(); };
+$('clearOut').onclick = () => { $('out').value = ''; $('out').dispatchEvent(new Event('input')); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(state.current); }
+  catch { $('out').select(); if (!document.execCommand('copy')) return $('note').textContent = 'Copy failed. Select the text and copy it.'; }
+  $('note').textContent = 'Hindi copied.';
+};
+</script></body></html>

@@ -4,7 +4,113 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HTML App Dashboard</title>
-  <link rel="stylesheet" href="css/style.css">
+  <style>
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --text: #1d2430; --muted: #667085;
+  --line: #e1e4ea; --hover: #eef1f6; --accent: #2f5fd0; --accent-soft: #e6edfc; --on-accent: #fff;
+  --notice: #fff4d6; --shadow: 0 8px 28px rgba(16, 24, 40, .18);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1218; --panel: #171b23; --text: #e6e9ef; --muted: #98a2b3;
+    --line: #2a303b; --hover: #222833; --accent: #7aa2ff; --accent-soft: #1f2b47; --on-accent: #0f1218;
+    --notice: #3a3017; --shadow: 0 8px 28px rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1218; --panel: #171b23; --text: #e6e9ef; --muted: #98a2b3;
+  --line: #2a303b; --hover: #222833; --accent: #7aa2ff; --accent-soft: #1f2b47; --on-accent: #0f1218;
+  --notice: #3a3017; --shadow: 0 8px 28px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+.sidebar { width: 280px; flex: none; display: flex; flex-direction: column; background: var(--panel);
+  border-right: 1px solid var(--line); transition: margin-left .2s ease, transform .2s ease, visibility .2s; }
+.app.collapsed .sidebar { margin-left: -280px; visibility: hidden; }
+.sidebar-head { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 16px 8px; }
+.brand { font-size: 15px; }
+.count { color: var(--muted); font-size: 12px; }
+.search { padding: 4px 12px 8px; }
+.search input, dialog input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.tree { flex: 1; overflow: auto; padding: 4px 8px 12px; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul ul { margin-left: 14px; border-left: 1px solid var(--line); padding-left: 4px; }
+.item { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; padding: 6px 8px; border: 0;
+  background: none; border-radius: 7px; cursor: pointer; text-align: left; }
+.item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder { font-weight: 600; }
+.folder:hover { background: var(--hover); }
+.row { display: flex; align-items: center; border-radius: 7px; }
+.row:hover { background: var(--hover); }
+.row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.more { flex: none; border: 0; background: none; border-radius: 6px; padding: 2px 8px; cursor: pointer; opacity: 0; }
+.row:hover .more, .row:focus-within .more, .row.active .more { opacity: 1; }
+@media (hover: none) { .more { opacity: 1; } .item, .more { min-height: 40px; } }
+.icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.icon-chevron { width: 12px; height: 12px; transition: transform .15s ease; }
+[aria-expanded="true"] > .icon-chevron { transform: rotate(90deg); }
+.empty { color: var(--muted); padding: 12px; text-align: center; }
+.sidebar-foot { padding: 8px 12px; border-top: 1px solid var(--line); }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.titles { flex: 1; min-width: 0; }
+h1 { font-size: 16px; margin: 0; }
+h1, .path, .crumbs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs, .path { font-size: 12px; color: var(--muted); }
+.path { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.crumb { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; }
+.sep { margin: 0 5px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; cursor: pointer; transition: background-color .15s; }
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.icon-btn { width: 36px; padding: 0; }
+.text-btn { width: 100%; }
+.notice { display: flex; align-items: center; gap: 10px; padding: 6px 14px; background: var(--notice); border-bottom: 1px solid var(--line); }
+.notice span { flex: 1; overflow-wrap: anywhere; }
+.notice .btn { background: transparent; border: 0; }
+
+.content { flex: 1; min-height: 0; position: relative; }
+.frame-host, .state { position: absolute; inset: 0; }
+.frame-host iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; color-scheme: normal; }
+.state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: var(--bg); }
+.state h2 { font-size: 17px; margin: 0; }
+.state p { max-width: 46ch; margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.menu { position: fixed; z-index: 30; min-width: 180px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.menu button { display: block; width: 100%; padding: 8px 12px; border: 0; background: none; border-radius: 6px; text-align: left; cursor: pointer; }
+.menu button:hover, .menu button:focus { background: var(--hover); }
+dialog { width: min(420px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog h2 { font-size: 16px; margin: 0 0 4px; }
+.hint { font-size: 12px; color: var(--muted); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.backdrop { display: none; }
+
+@media (max-width: 760px) {
+  .sidebar { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: min(300px, 85vw); transform: translateX(-100%); visibility: hidden; }
+  .app.drawer-open .sidebar { transform: none; visibility: visible; box-shadow: var(--shadow); }
+  .app.drawer-open .backdrop { display: block; position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .4); }
+  .header { gap: 6px; padding: 8px; }
+  .header .btn span, .crumbs { display: none; }
+  .header .btn { min-width: 40px; min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .spinner { animation-duration: 2s; } }
+  </style>
 </head>
 <body>
   <div id="app" class="app">
@@ -67,12 +173,887 @@
 
   <noscript>This dashboard needs JavaScript.</noscript>
 
-  <script src="js/config.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/github-api.js"></script>
-  <script src="js/file-discovery.js"></script>
-  <script src="js/navigation.js"></script>
-  <script src="js/iframe-manager.js"></script>
-  <script src="js/app.js"></script>
+  <script>
+/*
+ * SETTINGS: this is the only part you should ever need to edit.
+ * Empty values are auto-detected when the dashboard is served from *.github.io.
+ */
+window.DASHBOARD_CONFIG = {
+  owner: '',         // GitHub username or organisation, e.g. 'octocat'
+  repo: '',          // Repository name, e.g. 'my-dashboard' or 'octocat.github.io'
+  branch: '',        // Branch GitHub Pages publishes from. Empty = default branch
+  basePath: '',      // Repo folder Pages publishes from, e.g. 'docs'. Empty = repo root
+  pagesBaseUrl: '',  // e.g. 'https://octocat.github.io/my-dashboard/'
+  exclude: []        // Extra repo paths to hide: a file, or a folder ending in '/'
+};
+  </script>
+  <script>
+/* Namespaced, failure-tolerant access to localStorage. Never touches other keys. */
+window.Dash = window.Dash || {};
+Dash.storage = (function () {
+  'use strict';
+  var PREFIX = 'GH_STATIC_HTML_DASHBOARD_V1_7F3A9C2E_';
+  var memory = {};      // used when localStorage is blocked or full
+  var persistent = true;
+
+  function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+  /* Returns a plain object; {} when the value is missing or corrupted. */
+  function read(name) {
+    var raw = null;
+    if (Object.prototype.hasOwnProperty.call(memory, name)) raw = memory[name];
+    else {
+      try { raw = window.localStorage.getItem(PREFIX + name); }
+      catch (e) { persistent = false; }
+    }
+    if (raw === null) return {};
+    try {
+      var value = JSON.parse(raw);
+      return isObject(value) ? value : {};
+    } catch (e) { return {}; }
+  }
+
+  function write(name, value) {
+    var raw = JSON.stringify(value);
+    try {
+      window.localStorage.setItem(PREFIX + name, raw);
+      delete memory[name];
+      return true;
+    } catch (e) {
+      memory[name] = raw;
+      persistent = false;
+      return false;
+    }
+  }
+
+  return {
+    PREFIX: PREFIX,
+    read: read,
+    write: write,
+    isPersistent: function () { return persistent; }
+  };
+})();
+  </script>
+  <script>
+/* Resolves the repository settings and lists its files through the public GitHub API. */
+window.Dash = window.Dash || {};
+Dash.github = (function () {
+  'use strict';
+  var API = 'https://api.github.com/repos/';
+  var MAX_REQUESTS = 50; // only relevant for very large (truncated) trees
+
+  function ApiError(message, status) {
+    var e = new Error(message);
+    e.status = status;
+    return e;
+  }
+
+  function trimSlashes(s) { return String(s || '').replace(/^\/+|\/+$/g, ''); }
+
+  function safeDecode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
+  /* Returns one or more candidate settings, in the order they should be tried. */
+  function candidates(config, loc) {
+    var host = loc.hostname.toLowerCase();
+    var onPages = /\.github\.io$/.test(host);
+    var owner = config.owner || (onPages ? host.replace(/\.github\.io$/, '') : '');
+    var segments = loc.pathname.split('/').slice(0, -1).filter(Boolean);
+    var list = [];
+
+    function add(repo, baseUrl) {
+      if (!owner || !repo) return;
+      var url = config.pagesBaseUrl || baseUrl;
+      list.push({
+        owner: owner,
+        repo: repo,
+        branch: config.branch || '',
+        basePath: trimSlashes(config.basePath),
+        baseUrl: new URL(url.replace(/\/*$/, '/'), loc.href).href
+      });
+    }
+
+    var userRepo = owner + '.github.io';
+    if (config.repo) {
+      var isUserSite = config.repo.toLowerCase() === userRepo.toLowerCase();
+      add(config.repo, onPages
+        ? loc.origin + '/' + (isUserSite ? '' : config.repo + '/')
+        : (isUserSite ? 'https://' + userRepo + '/' : 'https://' + owner + '.github.io/' + config.repo + '/'));
+    } else if (onPages) {
+      if (segments.length) add(safeDecode(segments[0]), loc.origin + '/' + segments[0] + '/');
+      add(userRepo, loc.origin + '/');
+    }
+    return list;
+  }
+
+  function request(url) {
+    return fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+      .catch(function () {
+        throw ApiError('Could not reach the GitHub API. Check your internet connection.', 0);
+      })
+      .then(function (res) {
+        if (res.ok) {
+          return res.json().catch(function () {
+            throw ApiError('GitHub returned an unreadable response.', res.status);
+          });
+        }
+        var remaining = res.headers.get('x-ratelimit-remaining');
+        if (res.status === 429 || (res.status === 403 && (remaining === '0' || res.headers.get('retry-after')))) {
+          var reset = Number(res.headers.get('x-ratelimit-reset')) * 1000;
+          throw ApiError('GitHub API rate limit reached (60 requests per hour without sign-in).' +
+            (reset ? ' Try again after ' + new Date(reset).toLocaleTimeString() + '.' : ' Try again later.'), res.status);
+        }
+        if (res.status === 404) throw ApiError('Repository or branch not found. Check the SETTINGS block in index.html; private repositories are not supported.', 404);
+        if (res.status === 409) throw ApiError('This repository has no commits yet.', 409);
+        throw ApiError('GitHub API error ' + res.status + '.', res.status);
+      });
+  }
+
+  /* Resolves to { files: [repo paths], complete: boolean }. */
+  function listFiles(settings) {
+    var repoUrl = API + encodeURIComponent(settings.owner) + '/' + encodeURIComponent(settings.repo);
+    var requests = 0;
+    var complete = true;
+    var files = [];
+
+    function collect(tree, prefix) {
+      tree.forEach(function (item) {
+        // mode 120000 is a symlink
+        if (item.type === 'blob' && item.mode !== '120000') files.push(prefix + item.path);
+      });
+    }
+
+    function getTree(ref, recursive) {
+      requests += 1;
+      return request(repoUrl + '/git/trees/' + encodeURIComponent(ref) + (recursive ? '?recursive=1' : ''))
+        .then(function (data) {
+          if (!data || !Array.isArray(data.tree)) throw ApiError('Unexpected response from GitHub.', 0);
+          return data;
+        });
+    }
+
+    /* Used when GitHub truncates a recursive listing: descend folder by folder. */
+    function walk(ref, prefix) {
+      if (requests >= MAX_REQUESTS) { complete = false; return Promise.resolve(); }
+      return getTree(ref, true).then(function (data) {
+        if (!data.truncated) { collect(data.tree, prefix); return; }
+        return getTree(ref, false).then(function (level) {
+          if (level.truncated) complete = false;
+          collect(level.tree, prefix);
+          return level.tree.filter(function (i) { return i.type === 'tree'; }).reduce(function (chain, dir) {
+            return chain.then(function () { return walk(dir.sha, prefix + dir.path + '/'); });
+          }, Promise.resolve());
+        });
+      });
+    }
+
+    var branch = settings.branch
+      ? Promise.resolve(settings.branch)
+      : request(repoUrl).then(function (info) { return info.default_branch; });
+
+    return branch.then(function (name) {
+      return walk(name, '');
+    }).then(function () {
+      return { files: files, complete: complete };
+    });
+  }
+
+  return { candidates: candidates, listFiles: listFiles };
+})();
+  </script>
+  <script>
+/* Filters repository paths down to HTML applications and builds the folder tree. */
+window.Dash = window.Dash || {};
+Dash.discovery = (function () {
+  'use strict';
+  var IGNORED_DIRS = ['node_modules'];
+
+  function isSafePath(path) {
+    if (typeof path !== 'string' || !path || /[\u0000-\u001f\u007f\\]/.test(path)) return false;
+    return path.split('/').every(function (s) { return s !== '' && s !== '.' && s !== '..'; });
+  }
+
+  /* Repo folder containing the dashboard, derived from where the page is served. */
+  function dashboardFile(settings, href) {
+    var page = href.split(/[?#]/)[0];
+    var rel = '';
+    if (page.toLowerCase().indexOf(settings.baseUrl.toLowerCase()) === 0) {
+      rel = page.slice(settings.baseUrl.length);
+      try { rel = decodeURIComponent(rel); } catch (e) { /* keep as is */ }
+    }
+    if (!/\.html?$/i.test(rel)) rel = rel.replace(/[^\/]*$/, '') + 'index.html';
+    return (settings.basePath ? settings.basePath + '/' : '') + rel;
+  }
+
+  function htmlFiles(paths, settings, href, exclude) {
+    var self = dashboardFile(settings, href);
+    var base = settings.basePath ? settings.basePath + '/' : '';
+    return paths.filter(function (path) {
+      if (!isSafePath(path) || !/\.html?$/i.test(path) || path === self) return false;
+      if (base && path.indexOf(base) !== 0) return false; // not published by Pages
+      var dirs = path.split('/').slice(0, -1);
+      if (dirs.some(function (d) { return d.charAt(0) === '.' || IGNORED_DIRS.indexOf(d) !== -1; })) return false;
+      return !(exclude || []).some(function (rule) {
+        return rule.slice(-1) === '/' ? path.indexOf(rule) === 0 : path === rule;
+      });
+    });
+  }
+
+  function compare(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }); }
+
+  /* Folders exist only because a file is inside them, so none are ever empty. */
+  function buildTree(files, basePath) {
+    var root = { name: '', path: '', dirs: [], files: [] };
+    var index = new Map([['', root]]);
+    var skip = basePath ? basePath.length + 1 : 0;
+    files.forEach(function (path) {
+      var parts = path.slice(skip).split('/');
+      var name = parts.pop();
+      var node = root;
+      var dirPath = '';
+      parts.forEach(function (part) {
+        dirPath += part + '/';
+        var child = index.get(dirPath);
+        if (!child) {
+          child = { name: part, path: dirPath, dirs: [], files: [] };
+          index.set(dirPath, child);
+          node.dirs.push(child);
+        }
+        node = child;
+      });
+      node.files.push({ name: name, path: path });
+    });
+    index.forEach(function (node) { node.dirs.sort(compare); node.files.sort(compare); });
+    return root;
+  }
+
+  function fileUrl(path, settings) {
+    if (!isSafePath(path)) return null;
+    var rel = settings.basePath ? path.slice(settings.basePath.length + 1) : path;
+    var encoded = rel.split('/').map(encodeURIComponent).join('/');
+    return new URL('./' + encoded, settings.baseUrl).href;
+  }
+
+  return { htmlFiles: htmlFiles, buildTree: buildTree, fileUrl: fileUrl, isSafePath: isSafePath };
+})();
+  </script>
+  <script>
+/* Sidebar tree, search and context menu. All text is inserted with textContent. */
+window.Dash = window.Dash || {};
+Dash.navigation = (function () {
+  'use strict';
+  var SVG = 'http://www.w3.org/2000/svg';
+  var ICONS = {
+    folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    file: 'M6 3h8l5 5v13H6zM14 3v5h5M10 12l-2 2.5 2 2.5M14 12l2 2.5-2 2.5',
+    chevron: 'M9 6l6 6-6 6'
+  };
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function icon(name) {
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'icon icon-' + name);
+    var path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function create(container, menu, handlers) {
+    var model = { tree: null, labels: {}, active: null, query: '', folders: {}, openByDefault: true };
+    var menuOpener = null;
+
+    function label(file) {
+      return Object.prototype.hasOwnProperty.call(model.labels, file.path) ? model.labels[file.path] : file.name;
+    }
+
+    function matches(file) {
+      var q = model.query;
+      return !q || file.name.toLowerCase().indexOf(q) !== -1 || label(file).toLowerCase().indexOf(q) !== -1;
+    }
+
+    function isOpen(dir) {
+      if (model.query) return true;
+      if (Object.prototype.hasOwnProperty.call(model.folders, dir.path)) return model.folders[dir.path] === true;
+      return model.openByDefault;
+    }
+
+    function fileItem(file) {
+      var li = el('li');
+      var row = el('div', 'row' + (file.path === model.active ? ' active' : ''));
+      var button = el('button', 'item file');
+      button.type = 'button';
+      button.dataset.path = file.path;
+      button.title = file.path;
+      if (file.path === model.active) button.setAttribute('aria-current', 'page');
+      button.append(icon('file'), el('span', 'name', label(file)));
+      button.addEventListener('click', function () { handlers.select(file.path); });
+
+      var more = el('button', 'more', '⋯');
+      more.type = 'button';
+      more.setAttribute('aria-label', 'Actions for ' + label(file));
+      more.setAttribute('aria-haspopup', 'menu');
+      more.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var box = more.getBoundingClientRect();
+        openMenu(file, box.left, box.bottom, more);
+      });
+
+      row.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        var box = button.getBoundingClientRect();
+        openMenu(file, e.clientX || box.left + 20, e.clientY || box.bottom, button);
+      });
+      row.append(button, more);
+      li.appendChild(row);
+      return li;
+    }
+
+    /* Returns null when a search hides everything inside the folder. */
+    function list(node) {
+      var ul = el('ul');
+      node.dirs.forEach(function (dir) {
+        var open = isOpen(dir);
+        var children = open ? list(dir) : null;
+        if (model.query && !children) return;
+        var li = el('li');
+        var button = el('button', 'item folder');
+        button.type = 'button';
+        button.dataset.dir = dir.path;
+        button.setAttribute('aria-expanded', String(open));
+        button.append(icon('chevron'), icon('folder'), el('span', 'name', dir.name));
+        button.addEventListener('click', function () {
+          if (model.query) return;
+          model.folders[dir.path] = !isOpen(dir);
+          handlers.foldersChanged(model.folders);
+          render();
+          focusFolder(dir.path);
+        });
+        li.appendChild(button);
+        if (children) li.appendChild(children);
+        ul.appendChild(li);
+      });
+      node.files.filter(matches).forEach(function (file) { ul.appendChild(fileItem(file)); });
+      return ul.childElementCount ? ul : null;
+    }
+
+    function render() {
+      closeMenu();
+      var scroll = container.scrollTop;
+      container.textContent = '';
+      if (!model.tree) return;
+      var ul = list(model.tree);
+      if (ul) container.appendChild(ul);
+      else container.appendChild(el('p', 'empty', model.query ? 'No files match your search.' : 'No HTML files found in this repository.'));
+      container.scrollTop = scroll;
+    }
+
+    function find(attribute, value) {
+      return Array.prototype.find.call(container.querySelectorAll('[data-' + attribute + ']'), function (n) {
+        return n.dataset[attribute] === value;
+      });
+    }
+
+    function focusFolder(path) {
+      var node = find('dir', path);
+      if (node) node.focus();
+    }
+
+    /* Open every folder above the given folder or file, given relative to the tree root. */
+    function expandTo(relativePath) {
+      var parts = relativePath.split('/').slice(0, -1);
+      var dir = '';
+      parts.forEach(function (part) { dir += part + '/'; model.folders[dir] = true; });
+    }
+
+    function openMenu(file, x, y, opener) {
+      closeMenu();
+      menuOpener = opener;
+      var actions = [
+        ['Open here', function () { handlers.select(file.path); }],
+        ['Open in new tab', function () { handlers.openTab(file.path); }],
+        ['Rename label…', function () { handlers.rename(file.path); }],
+        ['Copy file path', function () { handlers.copyPath(file.path); }]
+      ];
+      if (Object.prototype.hasOwnProperty.call(model.labels, file.path)) {
+        actions.splice(3, 0, ['Reset to file name', function () { handlers.resetLabel(file.path); }]);
+      }
+      actions.forEach(function (action) {
+        var button = el('button', '', action[0]);
+        button.type = 'button';
+        button.setAttribute('role', 'menuitem');
+        button.addEventListener('click', function () { closeMenu(true); action[1](); });
+        menu.appendChild(button);
+      });
+      menu.hidden = false;
+      menu.style.left = Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+      menu.firstChild.focus();
+    }
+
+    function closeMenu(restoreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      menu.textContent = '';
+      if (restoreFocus && menuOpener && menuOpener.isConnected) menuOpener.focus();
+    }
+
+    document.addEventListener('pointerdown', function (e) { if (!menu.contains(e.target)) closeMenu(); });
+    window.addEventListener('resize', function () { closeMenu(); });
+    window.addEventListener('blur', function () { closeMenu(); }); // click into the iframe
+    container.addEventListener('scroll', function () { closeMenu(); });
+    menu.addEventListener('keydown', function (e) {
+      var items = Array.prototype.slice.call(menu.children);
+      var at = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+      else if (e.key === 'Tab') closeMenu();
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+      }
+    });
+
+    return {
+      update: function (changes) { Object.assign(model, changes); render(); },
+      search: function (query) { model.query = query.trim().toLowerCase(); render(); },
+      expandTo: expandTo,
+      reveal: function (attribute, value) {
+        var node = find(attribute, value);
+        if (node) node.scrollIntoView({ block: 'nearest' });
+        return node;
+      }
+    };
+  }
+
+  return { create: create, el: el };
+})();
+  </script>
+  <script>
+/* Loads an application in an unmodified, unsandboxed iframe. Nothing is injected. */
+window.Dash = window.Dash || {};
+Dash.frames = (function () {
+  'use strict';
+  var SLOW_MS = 20000;
+
+  function create(host, events) {
+    var token = 0;
+    var timer = null;
+
+    function clear() {
+      token += 1;
+      clearTimeout(timer);
+      host.textContent = ''; // a fresh iframe each time keeps browser history clean
+    }
+
+    /* A status check is only possible when the app is on the dashboard's origin. */
+    function check(url) {
+      if (new URL(url).origin !== window.location.origin) return Promise.resolve();
+      return fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
+        if (res.status === 404) throw new Error('GitHub Pages returned 404. A newly pushed file can take a few minutes to deploy. Files or folders starting with "_" are skipped unless the repository has a .nojekyll file.');
+        if (!res.ok && res.status !== 405) throw new Error('The server returned error ' + res.status + '.');
+      }, function () {
+        throw new Error('The page could not be reached. Check your internet connection.');
+      });
+    }
+
+    function load(url, title) {
+      clear();
+      var mine = token;
+      events.loading();
+      check(url).then(function () {
+        if (mine !== token) return;
+        var frame = document.createElement('iframe');
+        frame.title = title;
+        frame.setAttribute('allowfullscreen', '');
+        frame.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen');
+        frame.addEventListener('load', function () {
+          if (mine !== token) return;
+          clearTimeout(timer);
+          var current = null;
+          try { current = frame.contentWindow.location.href; } catch (e) { /* cross-origin */ }
+          events.loaded(current);
+        });
+        timer = setTimeout(function () { if (mine === token) events.slow(); }, SLOW_MS);
+        frame.src = url;
+        host.appendChild(frame);
+      }).catch(function (error) {
+        if (mine === token) events.failed(error.message);
+      });
+    }
+
+    return { load: load, clear: clear };
+  }
+
+  return { create: create };
+})();
+  </script>
+  <script>
+/* Wires the modules together. */
+(function () {
+  'use strict';
+  var config = window.DASHBOARD_CONFIG || {};
+  var storage = Dash.storage;
+  var discovery = Dash.discovery;
+  var el = Dash.navigation.el;
+  var $ = function (id) { return document.getElementById(id); };
+  var mobile = window.matchMedia('(max-width: 760px)');
+  var THEMES = ['system', 'light', 'dark'];
+
+  var state = { settings: null, files: [], known: new Set(), active: null, loading: false };
+
+  var nav = Dash.navigation.create($('tree'), $('menu'), {
+    select: select,
+    rename: openRename,
+    resetLabel: function (path) { setLabel(path, ''); },
+    openTab: function (path) { window.open(discovery.fileUrl(path, state.settings), '_blank', 'noopener'); },
+    copyPath: copyPath,
+    foldersChanged: function (folders) { setScoped('UI_SETTINGS', 'folders', folders); }
+  });
+
+  var frames = Dash.frames.create($('frameHost'), {
+    loading: function () { showState('Loading…', '', { spinner: true }); },
+    loaded: function (url) { $('state').hidden = true; followFrame(url); },
+    slow: function () { showNotice('This page is taking a long time to load. You can open it in a new tab instead.'); },
+    failed: function (message) {
+      showState('This page could not be loaded', message, { button: 'Retry', action: function () { select(state.active); } });
+    }
+  });
+
+  /* ---------- storage, scoped per repository so dashboards on one origin don't collide ---------- */
+  function scope() {
+    var s = state.settings;
+    return (s.owner + '/' + s.repo + '@' + (s.branch || 'default') + ':' + s.basePath).toLowerCase();
+  }
+  function getScoped(name, key) {
+    var all = storage.read(name)[scope()];
+    return all && typeof all === 'object' ? all[key] : undefined;
+  }
+  function setScoped(name, key, value) {
+    var all = storage.read(name);
+    var own = all[scope()] && typeof all[scope()] === 'object' ? all[scope()] : {};
+    own[key] = value;
+    all[scope()] = own;
+    storage.write(name, all);
+  }
+  function getLabels() {
+    var saved = getScoped('NAV_LABELS', 'map');
+    var labels = {};
+    if (saved && typeof saved === 'object') {
+      Object.keys(saved).forEach(function (path) {
+        if (typeof saved[path] === 'string' && saved[path]) labels[path] = saved[path];
+      });
+    }
+    return labels;
+  }
+  function labelFor(path) {
+    var labels = getLabels();
+    return Object.prototype.hasOwnProperty.call(labels, path) ? labels[path] : path.split('/').pop();
+  }
+  function relative(path) {
+    var base = state.settings.basePath;
+    return base ? path.slice(base.length + 1) : path;
+  }
+
+  /* ---------- UI helpers ---------- */
+  function showState(title, text, options) {
+    options = options || {};
+    $('state').hidden = false;
+    $('spinner').hidden = !options.spinner;
+    $('stateTitle').textContent = title;
+    $('stateText').textContent = text || '';
+    var button = $('stateBtn');
+    button.hidden = !options.button;
+    button.textContent = options.button || '';
+    button.onclick = options.action || null;
+  }
+  function showNotice(message) {
+    $('noticeText').textContent = message;
+    $('notice').hidden = false;
+  }
+
+  function renderHeader() {
+    var path = state.active;
+    var crumbs = $('crumbs');
+    var open = $('openBtn');
+    crumbs.textContent = '';
+    if (!path) {
+      $('title').textContent = 'HTML App Dashboard';
+      $('path').textContent = '';
+      open.removeAttribute('href');
+      open.setAttribute('aria-disabled', 'true');
+      document.title = 'HTML App Dashboard';
+      return;
+    }
+    var title = labelFor(path);
+    $('title').textContent = title;
+    $('path').textContent = path;
+    document.title = title + ' · Dashboard';
+    open.href = discovery.fileUrl(path, state.settings);
+    open.removeAttribute('aria-disabled');
+
+    var dir = '';
+    relative(path).split('/').slice(0, -1).forEach(function (part) {
+      dir += part + '/';
+      var target = dir;
+      var button = el('button', 'crumb', part);
+      button.type = 'button';
+      button.addEventListener('click', function () {
+        nav.expandTo(target + 'x');
+        $('search').value = '';
+        nav.search('');
+        setSidebar(true);
+        var node = nav.reveal('dir', target);
+        if (node) node.focus();
+      });
+      crumbs.append(button, el('span', 'sep', '/'));
+    });
+    crumbs.appendChild(el('span', 'current', title));
+  }
+
+  function refreshNav() { nav.update({ labels: getLabels(), active: state.active }); }
+
+  /* ---------- selection ---------- */
+  function setActive(path) {
+    state.active = path;
+    if (path) {
+      setScoped('LAST_OPENED', 'path', path);
+      nav.expandTo(relative(path));
+    }
+    refreshNav();
+    renderHeader();
+    if (path) nav.reveal('path', path);
+  }
+
+  function select(path) {
+    if (!state.known.has(path)) return;
+    $('notice').hidden = true;
+    setActive(path);
+    if (mobile.matches) setSidebar(false);
+    frames.load(discovery.fileUrl(path, state.settings), labelFor(path));
+  }
+
+  /* If a link inside an app opens another listed file, move the highlight without reloading. */
+  function followFrame(url) {
+    if (!url) return;
+    var clean = url.split(/[?#]/)[0];
+    var match = state.files.find(function (p) {
+      var target = discovery.fileUrl(p, state.settings);
+      return clean === target || (/\/$/.test(clean) && target === clean + 'index.html');
+    });
+    if (match && match !== state.active) setActive(match);
+  }
+
+  /* ---------- labels ---------- */
+  function setLabel(path, value) {
+    var labels = getLabels();
+    var text = value.trim();
+    if (!text || text === path.split('/').pop()) delete labels[path];
+    else Object.defineProperty(labels, path, { value: text, enumerable: true, writable: true, configurable: true });
+    setScoped('NAV_LABELS', 'map', labels);
+    refreshNav();
+    renderHeader();
+    if (!storage.isPersistent()) showNotice('Browser storage is unavailable, so this label lasts only until you close the page.');
+  }
+
+  var renaming = null;
+  function openRename(path) {
+    renaming = path;
+    $('renamePath').textContent = path;
+    $('renameInput').value = labelFor(path);
+    $('renameDialog').returnValue = '';
+    $('renameDialog').showModal();
+    $('renameInput').select();
+  }
+  $('renameDialog').addEventListener('close', function () {
+    if (this.returnValue === 'save' && renaming) setLabel(renaming, $('renameInput').value);
+    renaming = null;
+  });
+  // Enter would otherwise trigger the first button (Cancel).
+  $('renameInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('renameDialog').close('save'); }
+  });
+
+  function copyPath(path) {
+    var done = navigator.clipboard ? navigator.clipboard.writeText(path) : Promise.reject();
+    done.then(function () { showNotice('Copied: ' + path); }, function () { showNotice('File path: ' + path); });
+  }
+
+  /* ---------- discovery ---------- */
+  function discover() {
+    var list = Dash.github.candidates(config, window.location);
+    if (!list.length) {
+      return Promise.reject(new Error('Repository not configured. Set owner, repo and pagesBaseUrl in the SETTINGS block of index.html.'));
+    }
+    // With two possible repositories, try the one that worked last time first.
+    var where = window.location.pathname.replace(/[^\/]*$/, '');
+    var resolved = storage.read('UI_SETTINGS').resolved;
+    resolved = resolved && typeof resolved === 'object' ? resolved : {};
+    list.sort(function (a, b) { return (b.repo === resolved[where]) - (a.repo === resolved[where]); });
+
+    function attempt(i) {
+      state.settings = list[i];
+      return Dash.github.listFiles(list[i]).then(function (result) {
+        resolved[where] = list[i].repo;
+        saveUi('resolved', resolved);
+        return result;
+      }, function (error) {
+        if (error.status === 404 && i + 1 < list.length) return attempt(i + 1);
+        if (error.status === 404) state.settings = list[0];
+        throw error;
+      });
+    }
+    return attempt(0);
+  }
+
+  function apply(files, live) {
+    var previous = live ? getScoped('FILE_CACHE', 'files') : null;
+    state.files = files;
+    state.known = new Set(files);
+    var removed = [];
+
+    if (live) {
+      var labels = getLabels();
+      var stale = Object.keys(labels).filter(function (p) { return !state.known.has(p); });
+      removed = (Array.isArray(previous) ? previous : []).concat(stale).filter(function (p, i, all) {
+        return !state.known.has(p) && all.indexOf(p) === i;
+      });
+      stale.forEach(function (p) { delete labels[p]; });
+      if (stale.length) setScoped('NAV_LABELS', 'map', labels);
+      setScoped('FILE_CACHE', 'files', files);
+    }
+
+    var folders = getScoped('UI_SETTINGS', 'folders');
+    nav.update({
+      tree: discovery.buildTree(files, state.settings.basePath),
+      folders: folders && typeof folders === 'object' ? folders : {},
+      openByDefault: files.length <= 40,
+      labels: getLabels(),
+      active: state.active
+    });
+    $('count').textContent = files.length + (files.length === 1 ? ' file' : ' files');
+    return removed;
+  }
+
+  function removedMessage(removed) {
+    return removed.length + (removed.length === 1 ? ' file was' : ' files were') +
+      ' removed or renamed in the repository: ' + removed.slice(0, 5).join(', ') +
+      (removed.length > 5 ? ', and ' + (removed.length - 5) + ' more' : '') + '.';
+  }
+
+  /* After a list is applied, keep the running app, or open the last one. */
+  function settle(removed) {
+    var wanted = state.active || getScoped('LAST_OPENED', 'path');
+    if (removed.length) showNotice(removedMessage(removed));
+
+    if (wanted && state.known.has(wanted)) {
+      if (state.active === wanted && $('frameHost').firstChild) { renderHeader(); return; }
+      var message = $('noticeText').textContent;
+      select(wanted);
+      if (removed.length) showNotice(message);
+      return;
+    }
+    frames.clear();
+    state.active = null;
+    refreshNav();
+    renderHeader();
+    if (wanted) {
+      showState('This file was removed from the repository', wanted + ' no longer exists. It may have been deleted or renamed.');
+    } else if (state.files.length) {
+      showState('Choose an application', 'Select a file from the sidebar.');
+    } else {
+      showState('No HTML files yet', 'Add .html or .htm files to the repository, then press Refresh.');
+    }
+  }
+
+  function refresh() {
+    if (state.loading) return;
+    state.loading = true;
+    $('refreshBtn').disabled = true;
+    $('notice').hidden = true;
+    var hadApp = !!$('frameHost').firstChild;
+    if (!hadApp) showState('Reading repository…', '', { spinner: true });
+
+    discover().then(function (result) {
+      var files = discovery.htmlFiles(result.files, state.settings, window.location.href, config.exclude);
+      // An incomplete listing must never delete labels or report removals.
+      settle(apply(files, result.complete));
+      if (!result.complete) showNotice('This repository is too large to list completely. Some files may be missing.');
+    }).catch(function (error) {
+      var cached = state.settings ? getScoped('FILE_CACHE', 'files') : null;
+      if (state.files.length) {
+        showNotice(error.message + ' Showing the previous list.');
+        if (!hadApp) settle([]);
+      } else if (Array.isArray(cached) && cached.length) {
+        apply(cached.filter(discovery.isSafePath), false);
+        settle([]);
+        showNotice(error.message + ' Showing the list saved on your last visit.');
+      } else {
+        showState('Could not read the repository', error.message, { button: 'Retry', action: refresh });
+      }
+    }).then(function () {
+      state.loading = false;
+      $('refreshBtn').disabled = false;
+    });
+  }
+
+  /* ---------- sidebar and theme ---------- */
+  function setSidebar(open) {
+    $('app').classList.toggle(mobile.matches ? 'drawer-open' : 'collapsed', mobile.matches ? open : !open);
+    if (!mobile.matches) saveUi('collapsed', !open);
+    $('sidebarBtn').setAttribute('aria-expanded', String(open));
+  }
+  function sidebarIsOpen() {
+    return mobile.matches ? $('app').classList.contains('drawer-open') : !$('app').classList.contains('collapsed');
+  }
+  function saveUi(key, value) {
+    var ui = storage.read('UI_SETTINGS');
+    ui[key] = value;
+    storage.write('UI_SETTINGS', ui);
+  }
+  function applyLayout() {
+    $('app').classList.remove('drawer-open');
+    $('app').classList.toggle('collapsed', !mobile.matches && storage.read('UI_SETTINGS').collapsed === true);
+    $('sidebarBtn').setAttribute('aria-expanded', String(sidebarIsOpen()));
+  }
+  function applyTheme(theme) {
+    if (THEMES.indexOf(theme) === -1) theme = 'system';
+    if (theme === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    $('themeBtn').textContent = 'Theme: ' + theme.charAt(0).toUpperCase() + theme.slice(1);
+    $('themeBtn').dataset.value = theme;
+  }
+
+  $('sidebarBtn').addEventListener('click', function () { setSidebar(!sidebarIsOpen()); });
+  $('backdrop').addEventListener('click', function () { setSidebar(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mobile.matches && sidebarIsOpen() && !$('renameDialog').open) setSidebar(false);
+  });
+  mobile.addEventListener('change', applyLayout);
+  $('themeBtn').addEventListener('click', function () {
+    var next = THEMES[(THEMES.indexOf(this.dataset.value) + 1) % THEMES.length];
+    applyTheme(next);
+    saveUi('theme', next);
+  });
+  $('search').addEventListener('input', function () { nav.search(this.value); });
+  $('refreshBtn').addEventListener('click', refresh);
+  $('noticeClose').addEventListener('click', function () { $('notice').hidden = true; });
+  // Keep labels in sync between two open dashboard tabs.
+  window.addEventListener('storage', function (e) {
+    if (state.settings && e.key === storage.PREFIX + 'NAV_LABELS') { refreshNav(); renderHeader(); }
+  });
+
+  if (storage.read('VERSION').schema !== 1) storage.write('VERSION', { schema: 1 });
+  applyTheme(storage.read('UI_SETTINGS').theme);
+  applyLayout();
+  refresh();
+})();
+  </script>
 </body>
 </html>
